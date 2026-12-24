@@ -1,0 +1,11 @@
+{
+  "name": "glados-checkin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "checkin": "node checkin.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.57.0"
+  }
+}
