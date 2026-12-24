@@ -32,7 +32,7 @@ koa:sess=SESSION_2; koa:sess.sig=SIGNATURE_2; gld:sess=GLADOS_SESSION_2; gld:ses
 
 已有的单账号配置可以继续使用 `GLADOS_COOKIE`。当 `GLADOS_COOKIES` 至少有一行有效内容时，脚本优先使用该列表。
 
-每次运行时，GitHub Actions 会用 `npm ci` 根据 `package-lock.json` 安装依赖，再安装 Playwright 所需的无头 Chromium 和 Linux 系统依赖。定时任务每天在 UTC 16:10 触发，对应北京时间次日 00:10。
+每次运行时，GitHub Actions 会用 `npm ci` 根据 `package-lock.json` 安装依赖，再安装 Playwright 所需的无头 Chromium 和 Linux 系统依赖。定时任务每天在 UTC 22:30 触发，对应北京时间次日 06:30。
 
 ## 验证与限制
 
