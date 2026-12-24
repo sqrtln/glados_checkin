@@ -1,10 +1,10 @@
-# GLaDOS daily check-in
+# GLaDOS 每日签到
 
-This Playwright workflow loads the real GLaDOS check-in page, waits for its own verification flow, clicks the page button once, and confirms that the page reports “Done for today”. It does not construct or reuse a check-in proof.
+使用 GitHub Actions 为一个或多个 GLaDOS 账号定时签到。脚本通过 Playwright 打开签到页，等待网页验证完成，点击一次签到按钮，再确认页面显示 `Done for today`。
 
-## Local runs through a proxy
+## 在本机通过代理运行
 
-If Chrome uses FlClash and Playwright times out opening GLaDOS, set `GLADOS_PROXY_SERVER` to the local HTTP proxy before running the script. These PowerShell commands install the dependencies and run the script through FlClash on port 7890.
+如果 Chrome 通过 FlClash 访问 GLaDOS，而 Playwright 连接超时，可以用 `GLADOS_PROXY_SERVER` 指定本机代理。先配置 `GLADOS_COOKIES` 环境变量，格式见下一节。只有一个账号时也可以使用 `GLADOS_COOKIE`。以下 PowerShell 命令以 FlClash 的 7890 端口为例。
 
 ```powershell
 npm ci
@@ -13,31 +13,31 @@ $env:GLADOS_PROXY_SERVER = 'http://127.0.0.1:7890'
 npm run checkin
 ```
 
-Set `GLADOS_COOKIES` in the local environment with the same format described below, or set `GLADOS_COOKIE` for one account. The address `127.0.0.1:7890` reaches FlClash only when the script runs on the same computer. A GitHub hosted runner uses its own network.
+`127.0.0.1:7890` 只适用于代理与脚本在同一台电脑上的情况。GitHub 托管的运行器使用自己的网络。
 
-## Add to GitHub
+## 配置 GitHub Actions
 
-1. Commit `checkin.mjs`, `package.json`, `package-lock.json`, `.gitignore`, `README.md`, and `.github/workflows/checkin.yml` to the default branch of a GitHub repository. Preserve the workflow path. Git ignores the local `node_modules/` folder.
-2. In the repository, go to **Settings → Secrets and variables → Actions → New repository secret**. Name the secret `GLADOS_COOKIES` and paste one full GLaDOS request Cookie per line. Use a fresh session if the previous Cookie appeared in a chat or tool transcript.
-3. Open **Actions → GLaDOS daily check-in → Run workflow**. In the job log, `Check-in completed.` means the script submitted and confirmed a check-in for that account. `Already checked in today.` means the page showed an existing check-in.
+1. 将 `checkin.mjs`、`package.json`、`package-lock.json`、`.gitignore`、`README.md` 和 `.github/workflows/checkin.yml` 提交到仓库的默认分支，保留工作流路径。Git 会忽略本机的 `node_modules/`。
+2. 打开仓库的 **Settings → Secrets and variables → Actions → New repository secret**，新建名为 `GLADOS_COOKIES` 的 Secret。每行粘贴一个账号的完整 Cookie。如果旧 Cookie 曾出现在聊天或工具记录里，先让旧会话失效，重新登录后使用新 Cookie。
+3. 打开 **Actions → GLaDOS daily check-in → Run workflow**，手动运行一次。在日志中，`Check-in completed.` 表示脚本提交并确认了签到，`Already checked in today.` 表示该账号当天已经签到。
 
-This example uses placeholder values.
+下面是两个账号的配置示例，值均为占位符。Cookie 的字段名以浏览器请求头为准，保留每个账号 Cookie 内的分号。
 
 ```text
-gld:accts=ACCOUNT_1; gld:accts.sig=SIGNATURE_1; gld:sess=SESSION_1; gld:sess.sig=SESSION_SIGNATURE_1
-gld:accts=ACCOUNT_2; gld:accts.sig=SIGNATURE_2; gld:sess=SESSION_2; gld:sess.sig=SESSION_SIGNATURE_2
+koa:sess=SESSION_1; koa:sess.sig=SIGNATURE_1; gld:sess=GLADOS_SESSION_1; gld:sess.sig=GLADOS_SIGNATURE_1
+koa:sess=SESSION_2; koa:sess.sig=SIGNATURE_2; gld:sess=GLADOS_SESSION_2; gld:sess.sig=GLADOS_SIGNATURE_2
 ```
 
-Keep the semicolons within each account's Cookie. The script signs in to each account in a separate browser session, in the order of the lines. The log reports the account number and result. If one account fails, the script continues with the other accounts and marks the run as failed at the end.
+脚本按行依次处理账号，每个账号使用独立的浏览器会话。日志显示账号序号和结果。个别账号失败时，脚本继续处理其余账号，最后将本次运行标记为失败。
 
-Existing single account setups can keep using `GLADOS_COOKIE`. When `GLADOS_COOKIES` has at least one nonblank line, the script uses that list.
+已有的单账号配置可以继续使用 `GLADOS_COOKIE`。当 `GLADOS_COOKIES` 至少有一行有效内容时，脚本优先使用该列表。
 
-Each run installs the packages from `package-lock.json` with `npm ci`, then installs the Playwright Chromium headless shell and the required Linux libraries. The workflow is scheduled for 16:10 UTC daily, which is 00:10 in China Standard Time.
+每次运行时，GitHub Actions 会用 `npm ci` 根据 `package-lock.json` 安装依赖，再安装 Playwright 所需的无头 Chromium 和 Linux 系统依赖。定时任务每天在 UTC 16:10 触发，对应北京时间次日 00:10。
 
-## Verification and limits
+## 验证与限制
 
-The observed page requests a short-lived check-in challenge, loads Cloudflare Turnstile, and then posts a `proof` value. The script lets the page handle that flow. If the GitHub runner cannot complete the site’s verification, the workflow fails without retrying the check-in request.
+签到页会获取短期有效的验证请求，加载 Cloudflare Turnstile，并在提交时发送 `proof`。验证由网页完成。如果 GitHub 运行器未能通过验证，脚本会记录该账号失败。签到请求只提交一次。
 
-The site may treat hosted runners as automated traffic. Its points data includes a `system:bot_penalty` transaction type, so a successful browser action is not a guarantee that the account will avoid a penalty. Check the first manual workflow run before relying on the daily schedule.
+网站可能将 GitHub 托管运行器的流量识别为自动化访问。积分记录中包含 `system:bot_penalty` 类型，实际积分以 GLaDOS 页面为准。
 
-The original single account version completed a live check-in on Windows through FlClash. Run the updated workflow from the GitHub Actions tab to verify the configured accounts from the hosted runner.
+原来的单账号版本已在 Windows 上通过 FlClash 实测签到成功。配置完成后，请先在 GitHub Actions 中手动运行一次，确认各账号在托管运行器上的结果。
