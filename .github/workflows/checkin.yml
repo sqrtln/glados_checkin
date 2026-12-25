@@ -2,7 +2,7 @@ name: GLaDOS daily check-in
 
 on:
   schedule:
-    - cron: "30 22 * * *"
+    - cron: "1 2 * * *"
   workflow_dispatch:
 
 permissions:
